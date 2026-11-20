@@ -1,4 +1,4 @@
-database_tests 24 0.00102372
+database_tests 25 0.00433709
 interpreter_tests 5 0
 ---
 interpreter_tests
