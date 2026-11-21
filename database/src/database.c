@@ -80,6 +80,81 @@ static int index_insert(Database *db, size_t record_index)
     return 0;
 }
 
+/* Start a transaction by saving an in-memory snapshot. */
+DBStatus db_transaction_begin(Database *db)
+{
+    if (db == NULL) {
+        return DB_ERROR_INVALID_INPUT;
+    }
+
+    if (db->transaction_active) {
+        return DB_ERROR_TRANSACTION_ACTIVE;
+    }
+
+    memcpy(
+        db->transaction_records,
+        db->records,
+        sizeof(db->records)
+    );
+
+    db->transaction_count = db->count;
+    db->transaction_active = 1;
+
+    return DB_SUCCESS;
+}
+
+/* Commit changes by saving them to the database file. */
+DBStatus db_transaction_commit(Database *db, const char *filename)
+{
+    if (db == NULL || filename == NULL || filename[0] == '\0') {
+        return DB_ERROR_INVALID_INPUT;
+    }
+
+    if (!db->transaction_active) {
+        return DB_ERROR_NO_TRANSACTION;
+    }
+
+    DBStatus status = db_save(db, filename);
+
+    if (status != DB_SUCCESS) {
+        return status;
+    }
+
+    db->transaction_active = 0;
+    db->transaction_count = 0;
+
+    return DB_SUCCESS;
+}
+
+/* Roll back changes and rebuild the hash index. */
+DBStatus db_transaction_rollback(Database *db)
+{
+    if (db == NULL) {
+        return DB_ERROR_INVALID_INPUT;
+    }
+
+    if (!db->transaction_active) {
+        return DB_ERROR_NO_TRANSACTION;
+    }
+
+    memcpy(
+        db->records,
+        db->transaction_records,
+        sizeof(db->records)
+    );
+
+    db->count = db->transaction_count;
+
+    if (!rebuild_index(db)) {
+        return DB_ERROR_FULL;
+    }
+
+    db->transaction_active = 0;
+    db->transaction_count = 0;
+
+    return DB_SUCCESS;
+}
+
 /* Rebuild the complete index. */
 static int rebuild_index(Database *db)
 {
