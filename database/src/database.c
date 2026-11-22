@@ -80,6 +80,22 @@ static int index_insert(Database *db, size_t record_index)
     return 0;
 }
 
+/* Rebuild the complete index. */
+static int rebuild_index(Database *db)
+{
+    for (size_t i = 0; i < INDEX_SIZE; i++) {
+        db->index[i] = INDEX_EMPTY;
+    }
+
+    for (size_t i = 0; i < db->count; i++) {
+        if (!index_insert(db, i)) {
+            return 0;
+        }
+    }
+
+    return 1;
+}
+
 /* Start a transaction by saving an in-memory snapshot. */
 DBStatus db_transaction_begin(Database *db)
 {
@@ -154,24 +170,23 @@ DBStatus db_transaction_rollback(Database *db)
 
     return DB_SUCCESS;
 }
-
-/* Rebuild the complete index. */
-static int rebuild_index(Database *db)
+void db_init(Database *db)
 {
+    if (db == NULL) {
+        return;
+    }
+
+    memset(db, 0, sizeof(*db));
+
+    db->count = 0;
+    db->transaction_count = 0;
+    db->transaction_active = 0;
+
     for (size_t i = 0; i < INDEX_SIZE; i++) {
         db->index[i] = INDEX_EMPTY;
+        db->transaction_index[i] = INDEX_EMPTY;
     }
-
-    for (size_t i = 0; i < db->count; i++) {
-        if (!index_insert(db, i)) {
-            return 0;
-        }
-    }
-
-    return 1;
 }
-
-void db_init(Database *db)
 {
     if (db == NULL) {
         return;
