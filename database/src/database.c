@@ -444,7 +444,11 @@ const char *db_status_message(DBStatus status)
     switch (status) {
         case DB_SUCCESS:
             return "Operation completed successfully.";
+case DB_ERROR_TRANSACTION_ACTIVE:
+    return "A transaction is already active.";
 
+case DB_ERROR_NO_TRANSACTION:
+    return "No active transaction.";
         case DB_ERROR_INVALID_INPUT:
             return "Invalid input.";
 
