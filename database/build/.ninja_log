@@ -44,3 +44,9 @@
 31	223	8167444892411373	CMakeFiles/f6_interpreter.dir/C_/Users/Mcm/OneDrive/Desktop/Mini_Interpreter_or_File-Based_Database_in_C/interpreter/src/parser.c.obj	3934c55f8ac55959
 23	236	8167444892361358	CMakeFiles/f6_interpreter.dir/C_/Users/Mcm/OneDrive/Desktop/Mini_Interpreter_or_File-Based_Database_in_C/interpreter/src/commands.c.obj	9c1b397803f14938
 43	259	8167444892509786	CMakeFiles/test_interpreter.dir/C_/Users/Mcm/OneDrive/Desktop/Mini_Interpreter_or_File-Based_Database_in_C/interpreter/src/commands.c.obj	5cf230d7221927df
+11	1625	8171617835189380	CMakeFiles/f6_database_lib.dir/src/database.c.obj	d20274b37ec00687
+1626	2095	8171617851283495	libf6_database_lib.a	fbaedc3368f2e059
+2095	3105	8171617856020024	f6_database.exe	63781417bddfc0cf
+2121	3108	8171617856277783	test_database.exe	abb5c497e093ea77
+2107	3114	8171617856147745	f6_interpreter.exe	97ea26b2adbd332e
+2145	3116	8171617856537857	test_interpreter.exe	273ae4e4b0244dd7

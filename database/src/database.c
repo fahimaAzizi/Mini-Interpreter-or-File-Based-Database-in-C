@@ -187,17 +187,7 @@ void db_init(Database *db)
         db->transaction_index[i] = INDEX_EMPTY;
     }
 }
-{
-    if (db == NULL) {
-        return;
-    }
 
-    db->count = 0;
-
-    for (size_t i = 0; i < INDEX_SIZE; i++) {
-        db->index[i] = INDEX_EMPTY;
-    }
-}
 
 DBStatus db_create(Database *db, const char *key, const char *value)
 {
