@@ -188,4 +188,33 @@ static void test_hash_collisions(void)
     CHECK(strcmp(value, "second") == 0);
 }
 
+static void test_save_and_load(void)
+{
+    Database original;
+    Database loaded;
+    char value[MAX_VALUE_LENGTH];
+
+    const char *filename = "test_database.dat";
+
+    db_init(&original);
+    db_init(&loaded);
+
+    CHECK(db_create(&original, "name", "Fahima") == DB_SUCCESS);
+    CHECK(db_create(&original, "language", "C11") == DB_SUCCESS);
+
+    CHECK(db_save(&original, filename) == DB_SUCCESS);
+    CHECK(db_load(&loaded, filename) == DB_SUCCESS);
+
+    CHECK(loaded.count == 2);
+
+    CHECK(db_read(&loaded, "name", value, sizeof(value)) ==
+          DB_SUCCESS);
+    CHECK(strcmp(value, "Fahima") == 0);
+
+    CHECK(db_read(&loaded, "language", value, sizeof(value)) ==
+          DB_SUCCESS);
+    CHECK(strcmp(value, "C11") == 0);
+
+    remove(filename);
+}
 
