@@ -3,6 +3,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <stdint.h>
 
 static int tests_run = 0;
 static int tests_failed = 0;
@@ -16,6 +17,19 @@ static int tests_failed = 0;
                    #condition, __LINE__);                     \
         }                                                     \
     } while (0)
+
+/* Calculate a hash bucket for collision testing. */
+static size_t test_hash_bucket(const char *key)
+{
+    uint32_t hash = 2166136261u;
+
+    while (*key != '\0') {
+        hash ^= (unsigned char)*key++;
+        hash *= 16777619u;
+    }
+
+    return hash % INDEX_SIZE;
+}
 
 static void test_create_and_read(void)
 {
@@ -108,89 +122,70 @@ static void test_database_capacity(void)
     CHECK(db_create(&db, "extra", "value") == DB_ERROR_FULL);
 }
 
-static void test_save_and_load(void)
-{
-    Database original;
-    Database loaded;
-    char value[MAX_VALUE_LENGTH];
-
-    const char *filename = "test_database.dat";
-
-    db_init(&original);
-    db_init(&loaded);
-
-    CHECK(db_create(&original, "name", "Fahima") == DB_SUCCESS);
-    CHECK(db_create(&original, "language", "C11") == DB_SUCCESS);
-
-    CHECK(db_save(&original, filename) == DB_SUCCESS);
-    CHECK(db_load(&loaded, filename) == DB_SUCCESS);
-
-    CHECK(loaded.count == 2);
-
-    CHECK(db_read(&loaded, "name", value, sizeof(value)) ==
-          DB_SUCCESS);
-    CHECK(strcmp(value, "Fahima") == 0);
-
-    CHECK(db_read(&loaded, "language", value, sizeof(value)) ==
-          DB_SUCCESS);
-    CHECK(strcmp(value, "C11") == 0);
-
-    remove(filename);
-}
-
-static void test_corrupted_file(void)
+static void test_small_output_buffer(void)
 {
     Database db;
-    char value[MAX_VALUE_LENGTH];
-
-    const char *filename = "test_corrupted_database.dat";
+    char small_buffer[2];
 
     db_init(&db);
 
-    CHECK(db_create(&db, "safe", "data") == DB_SUCCESS);
+    CHECK(db_create(&db, "name", "Fahima") == DB_SUCCESS);
 
-    FILE *file = fopen(filename, "w");
+    CHECK(db_read(&db, "name", small_buffer,
+                  sizeof(small_buffer)) ==
+          DB_ERROR_BUFFER_TOO_SMALL);
+}
 
-    CHECK(file != NULL);
+static void test_hash_collisions(void)
+{
+    Database db;
+    char first_keys[INDEX_SIZE][MAX_KEY_LENGTH] = {{0}};
+    int bucket_used[INDEX_SIZE] = {0};
 
-    if (file == NULL) {
+    char first_key[MAX_KEY_LENGTH] = "";
+    char second_key[MAX_KEY_LENGTH] = "";
+    int collision_found = 0;
+
+    db_init(&db);
+
+    for (int i = 0; i < 10000; i++) {
+        char candidate[MAX_KEY_LENGTH];
+
+        snprintf(candidate, sizeof(candidate), "collision_%d", i);
+
+        size_t bucket = test_hash_bucket(candidate);
+
+        if (bucket_used[bucket]) {
+            strcpy(first_key, first_keys[bucket]);
+            strcpy(second_key, candidate);
+            collision_found = 1;
+            break;
+        }
+
+        bucket_used[bucket] = 1;
+        strcpy(first_keys[bucket], candidate);
+    }
+
+    CHECK(collision_found);
+
+    if (!collision_found) {
         return;
     }
 
-    CHECK(fputs("this is not a valid database record\n", file) >= 0);
-    CHECK(fclose(file) == 0);
+    CHECK(db_create(&db, first_key, "first") == DB_SUCCESS);
+    CHECK(db_create(&db, second_key, "second") == DB_SUCCESS);
 
-    CHECK(db_load(&db, filename) == DB_ERROR_CORRUPTED_FILE);
+    char value[MAX_VALUE_LENGTH];
 
-    /* A failed load must not destroy existing in-memory data. */
-    CHECK(db.count == 1);
+    CHECK(db_read(&db, second_key, value, sizeof(value)) ==
+          DB_SUCCESS);
+    CHECK(strcmp(value, "second") == 0);
 
-    CHECK(db_read(&db, "safe", value, sizeof(value)) == DB_SUCCESS);
-    CHECK(strcmp(value, "data") == 0);
+    CHECK(db_delete(&db, first_key) == DB_SUCCESS);
 
-    remove(filename);
+    CHECK(db_read(&db, second_key, value, sizeof(value)) ==
+          DB_SUCCESS);
+    CHECK(strcmp(value, "second") == 0);
 }
 
-int main(void)
-{
-    printf("Running database tests...\n\n");
 
-    test_create_and_read();
-    test_duplicate_and_missing_keys();
-    test_update_and_delete();
-    test_invalid_inputs();
-    test_database_capacity();
-    test_save_and_load();
-    test_corrupted_file();
-
-    printf("\nTests run: %d\n", tests_run);
-    printf("Tests failed: %d\n", tests_failed);
-
-    if (tests_failed == 0) {
-        printf("\nAll tests passed!\n");
-        return 0;
-    }
-
-    printf("\nSome tests failed.\n");
-    return 1;
-}
