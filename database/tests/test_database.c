@@ -218,3 +218,77 @@ static void test_save_and_load(void)
     remove(filename);
 }
 
+static void test_corrupted_file(void)
+{
+    Database db;
+    char value[MAX_VALUE_LENGTH];
+
+    const char *filename = "test_corrupted_database.dat";
+
+    db_init(&db);
+
+    CHECK(db_create(&db, "safe", "data") == DB_SUCCESS);
+
+    FILE *file = fopen(filename, "w");
+
+    CHECK(file != NULL);
+
+    if (file == NULL) {
+        return;
+    }
+
+    CHECK(fputs("this is not a valid database record\n", file) >= 0);
+    CHECK(fclose(file) == 0);
+
+    CHECK(db_load(&db, filename) == DB_ERROR_CORRUPTED_FILE);
+
+    CHECK(db.count == 1);
+
+    CHECK(db_read(&db, "safe", value, sizeof(value)) == DB_SUCCESS);
+    CHECK(strcmp(value, "data") == 0);
+
+    remove(filename);
+}
+
+static void test_transaction_rollback(void)
+{
+    Database db;
+    char value[MAX_VALUE_LENGTH];
+
+    db_init(&db);
+
+    CHECK(db_create(&db, "language", "C") == DB_SUCCESS);
+    CHECK(db_create(&db, "editor", "VSCode") == DB_SUCCESS);
+
+    CHECK(db_transaction_begin(&db) == DB_SUCCESS);
+
+    CHECK(db.transaction_active == 1);
+
+    CHECK(db_transaction_begin(&db) ==
+          DB_ERROR_TRANSACTION_ACTIVE);
+
+    CHECK(db_update(&db, "language", "C11") == DB_SUCCESS);
+    CHECK(db_delete(&db, "editor") == DB_SUCCESS);
+    CHECK(db_create(&db, "new_key", "new_value") == DB_SUCCESS);
+
+    CHECK(db_transaction_rollback(&db) == DB_SUCCESS);
+
+    CHECK(db.transaction_active == 0);
+    CHECK(db.count == 2);
+
+    CHECK(db_read(&db, "language", value, sizeof(value)) ==
+          DB_SUCCESS);
+    CHECK(strcmp(value, "C") == 0);
+
+    CHECK(db_read(&db, "editor", value, sizeof(value)) ==
+          DB_SUCCESS);
+    CHECK(strcmp(value, "VSCode") == 0);
+
+    CHECK(db_read(&db, "new_key", value, sizeof(value)) ==
+          DB_ERROR_NOT_FOUND);
+
+    CHECK(db_transaction_rollback(&db) ==
+          DB_ERROR_NO_TRANSACTION);
+}
+
+
