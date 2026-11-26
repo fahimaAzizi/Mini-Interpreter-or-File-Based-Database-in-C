@@ -291,4 +291,70 @@ static void test_transaction_rollback(void)
           DB_ERROR_NO_TRANSACTION);
 }
 
+static void test_transaction_commit(void)
+{
+    Database db;
+    Database loaded;
+    char value[MAX_VALUE_LENGTH];
 
+    const char *filename = "test_transaction.dat";
+
+    db_init(&db);
+    db_init(&loaded);
+
+    CHECK(db_create(&db, "language", "C") == DB_SUCCESS);
+
+    CHECK(db_transaction_begin(&db) == DB_SUCCESS);
+
+    CHECK(db_update(&db, "language", "C11") == DB_SUCCESS);
+    CHECK(db_create(&db, "database", "F6") == DB_SUCCESS);
+
+    CHECK(db_transaction_commit(&db, filename) == DB_SUCCESS);
+
+    CHECK(db.transaction_active == 0);
+
+    CHECK(db_load(&loaded, filename) == DB_SUCCESS);
+
+    CHECK(loaded.count == 2);
+
+    CHECK(db_read(&loaded, "language", value, sizeof(value)) ==
+          DB_SUCCESS);
+    CHECK(strcmp(value, "C11") == 0);
+
+    CHECK(db_read(&loaded, "database", value, sizeof(value)) ==
+          DB_SUCCESS);
+    CHECK(strcmp(value, "F6") == 0);
+
+    CHECK(db_transaction_commit(&db, filename) ==
+          DB_ERROR_NO_TRANSACTION);
+
+    remove(filename);
+}
+
+int main(void)
+{
+    printf("Running database tests...\n\n");
+
+    test_create_and_read();
+    test_duplicate_and_missing_keys();
+    test_update_and_delete();
+    test_invalid_inputs();
+    test_database_capacity();
+    test_small_output_buffer();
+    test_hash_collisions();
+    test_save_and_load();
+    test_corrupted_file();
+    test_transaction_rollback();
+    test_transaction_commit();
+
+    printf("\nTests run: %d\n", tests_run);
+    printf("Tests failed: %d\n", tests_failed);
+
+    if (tests_failed == 0) {
+        printf("\nAll database tests passed!\n");
+        return 0;
+    }
+
+    printf("\nSome database tests failed.\n");
+    return 1;
+}
