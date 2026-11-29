@@ -92,3 +92,55 @@ Mini Interpreter or File-Based Database in C/
 - CMake
 - Ninja build system
 
+### Configure
+
+```bash
+cmake -S database -B database/build -G Ninja
+```
+
+### Build
+
+```bash
+cmake --build database/build
+```
+
+### Run the Interpreter
+
+```bash
+./database/build/f6_interpreter
+```
+
+On Windows PowerShell:
+
+```powershell
+.\database\build\f6_interpreter.exe
+```
+
+## Run Tests
+
+```bash
+ctest --test-dir database/build --output-on-failure
+```
+
+The test suites cover database operations, input validation, capacity, hash collisions, persistence, corrupted files, output-buffer handling, and transaction behavior.
+
+## Learning Objectives
+
+This project demonstrates practical use of:
+
+- C programming and memory management.
+- Structures and arrays.
+- Hash tables and collision handling.
+- File handling and data persistence.
+- Error handling.
+- Command parsing.
+- Transaction management.
+- Unit testing with CTest.
+
+## Project Status
+
+The database and interpreter build successfully, and both registered CTest suites pass.
+
+## Author
+
+Created as an advanced C programming project.
